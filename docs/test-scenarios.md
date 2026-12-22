@@ -22,8 +22,10 @@ reconcile unrelated existing data. Finish loading before running tests.
 
 Use semester `2026-FALL` and the test ID as the section ID for every listed
 course. Use registration IDs `REQ-T1` through `REQ-T12` and `REQ-T6b` for the
-supplementary test. Submit courses in
-listed order. For example, T6 uses this logical input.
+supplementary test. Submit courses in listed order. Store each object at
+`registrations/<registrationId>.json` and pass the Step Functions execution ID
+as `executionId` in the [handler event](load-registration.md#invocation).
+For example, T6 uses this S3 document.
 
 ```json
 {
@@ -61,11 +63,25 @@ produces the only enrollment, ENG101 occupancy rises from 0 to 1, CS201
 occupancy stays at 0 and S16 finishes with 3 registered credits. T6b uses
 its own student and sections, so it can run before or after T6.
 
-T9 and T10 are controlled test-harness inputs. No fault is active during seeding.
+For T9 and T10, use the [ProcessEnrollment test controls](process-enrollment.md#controlled-test-failures).
+Set `ENABLE_ENROLLMENT_TEST_FAULTS=true` only in the test environment and pass
+`testFault` equal to `T9` or `T10` in the enrollment invocation. No fault is active during seeding.
 For T9, preserve the first APPROVED item, leave the second PENDING and record
 `transientFailureInjected=true` after the first fault. Resume only the pending
 item. Both sections must end with one occupied seat each. For T10, keep the
 fault active through any retries and check the terminal error path.
+
+### LoadRegistration regression checks
+
+- **Repeated selection.** In an isolated T6 run, submit ART101, ENG101 and
+  ART101 again. Expect indexes 0 and 1 in `pendingCourses`. Index 2 must
+  appear in `completedCourses` as `REJECTED` with `COURSE_ALREADY_SELECTED`.
+  The same rule applies if the second ART101 entry names a different section.
+- **T11 execution ownership.** Simulate losing the initialization response.
+  Replay the same object with the original execution ID while the request is
+  `PROCESSING`. Expect `RETRY` with the original pending item and no writes.
+  Repeat with a different execution ID and expect `IN_PROGRESS` with no work.
+  Once the request is complete, either execution receives `COMPLETED`.
 
 ## T13 – Scheduled cumulative semester report
 
@@ -142,7 +158,8 @@ list is empty. If no sections are offered, the section table is also empty.
 
 ## Fixture conventions
 
-The five baseline hashes follow the [request identity rules](database-design.md#registration-request-identity).
+The five baseline requests use synthetic execution IDs prefixed with `seed-`.
+Their hashes follow the [request identity rules](database-design.md#registration-request-identity).
 Reconstruct `courses` from `RegistrationItems` in ascending `itemIndex` order,
 keeping only `courseId` and `sectionId` per entry. Approved items omit
 `rejectionReason`. The loader skips existing keys, so use fresh test tables
