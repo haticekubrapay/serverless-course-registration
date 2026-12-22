@@ -614,7 +614,8 @@
       "notificationStatus": "SENT",
       "createdAt": "2026-08-01T08:00:00Z",
       "processedAt": "2026-08-01T08:00:00Z",
-      "transientFailureInjected": false
+      "transientFailureInjected": false,
+      "processingExecutionId": "seed-BASE-S14"
     },
     {
       "registrationId": "BASE-S07",
@@ -625,7 +626,8 @@
       "notificationStatus": "SENT",
       "createdAt": "2026-08-01T08:00:00Z",
       "processedAt": "2026-08-01T08:00:00Z",
-      "transientFailureInjected": false
+      "transientFailureInjected": false,
+      "processingExecutionId": "seed-BASE-S07"
     },
     {
       "registrationId": "BASE-S08",
@@ -636,7 +638,8 @@
       "notificationStatus": "SENT",
       "createdAt": "2026-08-01T08:00:00Z",
       "processedAt": "2026-08-01T08:00:00Z",
-      "transientFailureInjected": false
+      "transientFailureInjected": false,
+      "processingExecutionId": "seed-BASE-S08"
     },
     {
       "registrationId": "BASE-S13",
@@ -647,7 +650,8 @@
       "notificationStatus": "SENT",
       "createdAt": "2026-08-15T10:00:00Z",
       "processedAt": "2026-08-15T10:00:00Z",
-      "transientFailureInjected": false
+      "transientFailureInjected": false,
+      "processingExecutionId": "seed-BASE-S13"
     },
     {
       "registrationId": "BASE-S15",
@@ -658,7 +662,8 @@
       "notificationStatus": "SENT",
       "createdAt": "2026-08-15T10:00:00Z",
       "processedAt": "2026-08-15T10:00:00Z",
-      "transientFailureInjected": false
+      "transientFailureInjected": false,
+      "processingExecutionId": "seed-BASE-S15"
     }
   ],
   "RegistrationItems": [
