@@ -1,0 +1,716 @@
+{
+  "Students": [
+    {
+      "studentId": "S01",
+      "name": "Alice Reed",
+      "status": "ACTIVE",
+      "hasOutstandingTuition": false,
+      "maxCredits": 15
+    },
+    {
+      "studentId": "S02",
+      "name": "Ben Field",
+      "status": "INACTIVE",
+      "hasOutstandingTuition": false,
+      "maxCredits": 18
+    },
+    {
+      "studentId": "S03",
+      "name": "Clara Stone",
+      "status": "ACTIVE",
+      "hasOutstandingTuition": true,
+      "maxCredits": 12
+    },
+    {
+      "studentId": "S04",
+      "name": "Daniel Brook",
+      "status": "ACTIVE",
+      "hasOutstandingTuition": false,
+      "maxCredits": 15
+    },
+    {
+      "studentId": "S05",
+      "name": "Emma Lane",
+      "status": "ACTIVE",
+      "hasOutstandingTuition": false,
+      "maxCredits": 18
+    },
+    {
+      "studentId": "S06",
+      "name": "Finn West",
+      "status": "ACTIVE",
+      "hasOutstandingTuition": false,
+      "maxCredits": 12
+    },
+    {
+      "studentId": "S07",
+      "name": "Grace Hill",
+      "status": "ACTIVE",
+      "hasOutstandingTuition": false,
+      "maxCredits": 15
+    },
+    {
+      "studentId": "S08",
+      "name": "Henry Snow",
+      "status": "ACTIVE",
+      "hasOutstandingTuition": false,
+      "maxCredits": 5
+    },
+    {
+      "studentId": "S09",
+      "name": "Ivy Bell",
+      "status": "ACTIVE",
+      "hasOutstandingTuition": false,
+      "maxCredits": 12
+    },
+    {
+      "studentId": "S10",
+      "name": "Jack Lake",
+      "status": "ACTIVE",
+      "hasOutstandingTuition": false,
+      "maxCredits": 15
+    },
+    {
+      "studentId": "S11",
+      "name": "Kate Wood",
+      "status": "ACTIVE",
+      "hasOutstandingTuition": false,
+      "maxCredits": 18
+    },
+    {
+      "studentId": "S12",
+      "name": "Leo Young",
+      "status": "ACTIVE",
+      "hasOutstandingTuition": false,
+      "maxCredits": 12
+    },
+    {
+      "studentId": "S13",
+      "name": "Molly Hart",
+      "status": "ACTIVE",
+      "hasOutstandingTuition": false,
+      "maxCredits": 15
+    },
+    {
+      "studentId": "S14",
+      "name": "Owen Dale",
+      "status": "ACTIVE",
+      "hasOutstandingTuition": false,
+      "maxCredits": 18
+    },
+    {
+      "studentId": "S15",
+      "name": "Penny Fox",
+      "status": "ACTIVE",
+      "hasOutstandingTuition": false,
+      "maxCredits": 12
+    },
+    {
+      "studentId": "S16",
+      "name": "Hazel Green",
+      "status": "ACTIVE",
+      "hasOutstandingTuition": false,
+      "maxCredits": 12
+    }
+  ],
+  "StudentSemesters": [
+    {
+      "studentId": "S01",
+      "semester": "2026-FALL",
+      "registeredCredits": 0,
+      "version": 0
+    },
+    {
+      "studentId": "S02",
+      "semester": "2026-FALL",
+      "registeredCredits": 0,
+      "version": 0
+    },
+    {
+      "studentId": "S03",
+      "semester": "2026-FALL",
+      "registeredCredits": 0,
+      "version": 0
+    },
+    {
+      "studentId": "S04",
+      "semester": "2026-FALL",
+      "registeredCredits": 0,
+      "version": 0
+    },
+    {
+      "studentId": "S05",
+      "semester": "2026-FALL",
+      "registeredCredits": 0,
+      "version": 0
+    },
+    {
+      "studentId": "S06",
+      "semester": "2026-FALL",
+      "registeredCredits": 0,
+      "version": 0
+    },
+    {
+      "studentId": "S07",
+      "semester": "2026-FALL",
+      "registeredCredits": 3,
+      "version": 0
+    },
+    {
+      "studentId": "S08",
+      "semester": "2026-FALL",
+      "registeredCredits": 3,
+      "version": 0
+    },
+    {
+      "studentId": "S09",
+      "semester": "2026-FALL",
+      "registeredCredits": 0,
+      "version": 0
+    },
+    {
+      "studentId": "S10",
+      "semester": "2026-FALL",
+      "registeredCredits": 0,
+      "version": 0
+    },
+    {
+      "studentId": "S11",
+      "semester": "2026-FALL",
+      "registeredCredits": 0,
+      "version": 0
+    },
+    {
+      "studentId": "S12",
+      "semester": "2026-FALL",
+      "registeredCredits": 0,
+      "version": 0
+    },
+    {
+      "studentId": "S13",
+      "semester": "2026-FALL",
+      "registeredCredits": 3,
+      "version": 0
+    },
+    {
+      "studentId": "S14",
+      "semester": "2026-FALL",
+      "registeredCredits": 3,
+      "version": 0
+    },
+    {
+      "studentId": "S15",
+      "semester": "2026-FALL",
+      "registeredCredits": 3,
+      "version": 0
+    },
+    {
+      "studentId": "S16",
+      "semester": "2026-FALL",
+      "registeredCredits": 0,
+      "version": 0
+    }
+  ],
+  "Courses": [
+    {
+      "courseId": "CS101",
+      "courseName": "Programming Basics",
+      "credits": 3,
+      "prerequisites": []
+    },
+    {
+      "courseId": "CS201",
+      "courseName": "Data Structures",
+      "credits": 3,
+      "prerequisites": [
+        "CS101"
+      ]
+    },
+    {
+      "courseId": "ART101",
+      "courseName": "Studio Drawing",
+      "credits": 3,
+      "prerequisites": []
+    },
+    {
+      "courseId": "ENG101",
+      "courseName": "Creative Writing",
+      "credits": 3,
+      "prerequisites": []
+    },
+    {
+      "courseId": "BIO101",
+      "courseName": "Plant Biology",
+      "credits": 3,
+      "prerequisites": []
+    }
+  ],
+  "CourseSections": [
+    {
+      "semesterCourseId": "2026-FALL#CS201",
+      "sectionId": "T1",
+      "capacity": 10,
+      "enrolledCount": 0,
+      "schedule": [
+        {
+          "day": "TUESDAY",
+          "startTime": "09:00",
+          "endTime": "10:30"
+        }
+      ]
+    },
+    {
+      "semesterCourseId": "2026-FALL#ART101",
+      "sectionId": "T2",
+      "capacity": 10,
+      "enrolledCount": 0,
+      "schedule": [
+        {
+          "day": "MONDAY",
+          "startTime": "09:00",
+          "endTime": "10:30"
+        },
+        {
+          "day": "WEDNESDAY",
+          "startTime": "09:00",
+          "endTime": "10:30"
+        }
+      ]
+    },
+    {
+      "semesterCourseId": "2026-FALL#ENG101",
+      "sectionId": "T3",
+      "capacity": 10,
+      "enrolledCount": 0,
+      "schedule": [
+        {
+          "day": "FRIDAY",
+          "startTime": "09:00",
+          "endTime": "10:30"
+        }
+      ]
+    },
+    {
+      "semesterCourseId": "2026-FALL#CS201",
+      "sectionId": "T4",
+      "capacity": 10,
+      "enrolledCount": 0,
+      "schedule": [
+        {
+          "day": "TUESDAY",
+          "startTime": "09:00",
+          "endTime": "10:30"
+        }
+      ]
+    },
+    {
+      "semesterCourseId": "2026-FALL#BIO101",
+      "sectionId": "T5",
+      "capacity": 1,
+      "enrolledCount": 1,
+      "schedule": [
+        {
+          "day": "WEDNESDAY",
+          "startTime": "10:00",
+          "endTime": "11:30"
+        }
+      ]
+    },
+    {
+      "semesterCourseId": "2026-FALL#ART101",
+      "sectionId": "T6",
+      "capacity": 10,
+      "enrolledCount": 0,
+      "schedule": [
+        {
+          "day": "MONDAY",
+          "startTime": "09:00",
+          "endTime": "10:30"
+        },
+        {
+          "day": "WEDNESDAY",
+          "startTime": "09:00",
+          "endTime": "10:30"
+        }
+      ]
+    },
+    {
+      "semesterCourseId": "2026-FALL#ENG101",
+      "sectionId": "T6",
+      "capacity": 10,
+      "enrolledCount": 0,
+      "schedule": [
+        {
+          "day": "FRIDAY",
+          "startTime": "09:00",
+          "endTime": "10:30"
+        }
+      ]
+    },
+    {
+      "semesterCourseId": "2026-FALL#ENG101",
+      "sectionId": "T6b",
+      "capacity": 10,
+      "enrolledCount": 0,
+      "schedule": [
+        {
+          "day": "FRIDAY",
+          "startTime": "09:00",
+          "endTime": "10:30"
+        }
+      ]
+    },
+    {
+      "semesterCourseId": "2026-FALL#CS201",
+      "sectionId": "T6b",
+      "capacity": 10,
+      "enrolledCount": 0,
+      "schedule": [
+        {
+          "day": "TUESDAY",
+          "startTime": "09:00",
+          "endTime": "10:30"
+        }
+      ]
+    },
+    {
+      "semesterCourseId": "2026-FALL#ART101",
+      "sectionId": "T7",
+      "capacity": 10,
+      "enrolledCount": 1,
+      "schedule": [
+        {
+          "day": "MONDAY",
+          "startTime": "09:00",
+          "endTime": "10:30"
+        },
+        {
+          "day": "WEDNESDAY",
+          "startTime": "09:00",
+          "endTime": "10:30"
+        }
+      ]
+    },
+    {
+      "semesterCourseId": "2026-FALL#BIO101",
+      "sectionId": "T7",
+      "capacity": 10,
+      "enrolledCount": 0,
+      "schedule": [
+        {
+          "day": "WEDNESDAY",
+          "startTime": "10:00",
+          "endTime": "11:30"
+        }
+      ]
+    },
+    {
+      "semesterCourseId": "2026-FALL#ART101",
+      "sectionId": "T8",
+      "capacity": 10,
+      "enrolledCount": 1,
+      "schedule": [
+        {
+          "day": "MONDAY",
+          "startTime": "09:00",
+          "endTime": "10:30"
+        },
+        {
+          "day": "WEDNESDAY",
+          "startTime": "09:00",
+          "endTime": "10:30"
+        }
+      ]
+    },
+    {
+      "semesterCourseId": "2026-FALL#ENG101",
+      "sectionId": "T8",
+      "capacity": 10,
+      "enrolledCount": 0,
+      "schedule": [
+        {
+          "day": "FRIDAY",
+          "startTime": "09:00",
+          "endTime": "10:30"
+        }
+      ]
+    },
+    {
+      "semesterCourseId": "2026-FALL#ART101",
+      "sectionId": "T9",
+      "capacity": 10,
+      "enrolledCount": 0,
+      "schedule": [
+        {
+          "day": "MONDAY",
+          "startTime": "09:00",
+          "endTime": "10:30"
+        },
+        {
+          "day": "WEDNESDAY",
+          "startTime": "09:00",
+          "endTime": "10:30"
+        }
+      ]
+    },
+    {
+      "semesterCourseId": "2026-FALL#ENG101",
+      "sectionId": "T9",
+      "capacity": 10,
+      "enrolledCount": 0,
+      "schedule": [
+        {
+          "day": "FRIDAY",
+          "startTime": "09:00",
+          "endTime": "10:30"
+        }
+      ]
+    },
+    {
+      "semesterCourseId": "2026-FALL#BIO101",
+      "sectionId": "T10",
+      "capacity": 10,
+      "enrolledCount": 0,
+      "schedule": [
+        {
+          "day": "WEDNESDAY",
+          "startTime": "10:00",
+          "endTime": "11:30"
+        }
+      ]
+    },
+    {
+      "semesterCourseId": "2026-FALL#ENG101",
+      "sectionId": "T11",
+      "capacity": 10,
+      "enrolledCount": 0,
+      "schedule": [
+        {
+          "day": "FRIDAY",
+          "startTime": "09:00",
+          "endTime": "10:30"
+        }
+      ]
+    },
+    {
+      "semesterCourseId": "2026-FALL#ART101",
+      "sectionId": "T12",
+      "capacity": 10,
+      "enrolledCount": 0,
+      "schedule": [
+        {
+          "day": "MONDAY",
+          "startTime": "09:00",
+          "endTime": "10:30"
+        },
+        {
+          "day": "WEDNESDAY",
+          "startTime": "09:00",
+          "endTime": "10:30"
+        }
+      ]
+    },
+    {
+      "semesterCourseId": "2026-FALL#ART101",
+      "sectionId": "T13",
+      "capacity": 10,
+      "enrolledCount": 1,
+      "schedule": [
+        {
+          "day": "MONDAY",
+          "startTime": "09:00",
+          "endTime": "10:30"
+        },
+        {
+          "day": "WEDNESDAY",
+          "startTime": "09:00",
+          "endTime": "10:30"
+        }
+      ]
+    },
+    {
+      "semesterCourseId": "2026-FALL#ENG101",
+      "sectionId": "T13",
+      "capacity": 10,
+      "enrolledCount": 1,
+      "schedule": [
+        {
+          "day": "WEDNESDAY",
+          "startTime": "09:00",
+          "endTime": "10:30"
+        }
+      ]
+    },
+    {
+      "semesterCourseId": "2026-FALL#BIO101",
+      "sectionId": "T13",
+      "capacity": 10,
+      "enrolledCount": 0,
+      "schedule": [
+        {
+          "day": "WEDNESDAY",
+          "startTime": "10:00",
+          "endTime": "11:30"
+        }
+      ]
+    }
+  ],
+  "AcademicHistory": [
+    {
+      "studentId": "S01",
+      "courseId": "CS101",
+      "status": "PASSED"
+    }
+  ],
+  "Enrollments": [
+    {
+      "studentSemesterId": "S14#2026-FALL",
+      "courseId": "BIO101",
+      "sectionId": "T5",
+      "registrationId": "BASE-S14",
+      "credits": 3,
+      "enrolledAt": "2026-08-01T08:00:00Z"
+    },
+    {
+      "studentSemesterId": "S07#2026-FALL",
+      "courseId": "ART101",
+      "sectionId": "T7",
+      "registrationId": "BASE-S07",
+      "credits": 3,
+      "enrolledAt": "2026-08-01T08:00:00Z"
+    },
+    {
+      "studentSemesterId": "S08#2026-FALL",
+      "courseId": "ART101",
+      "sectionId": "T8",
+      "registrationId": "BASE-S08",
+      "credits": 3,
+      "enrolledAt": "2026-08-01T08:00:00Z"
+    },
+    {
+      "studentSemesterId": "S13#2026-FALL",
+      "courseId": "ART101",
+      "sectionId": "T13",
+      "registrationId": "BASE-S13",
+      "credits": 3,
+      "enrolledAt": "2026-08-15T10:00:00Z"
+    },
+    {
+      "studentSemesterId": "S15#2026-FALL",
+      "courseId": "ENG101",
+      "sectionId": "T13",
+      "registrationId": "BASE-S15",
+      "credits": 3,
+      "enrolledAt": "2026-08-15T10:00:00Z"
+    }
+  ],
+  "RegistrationRequests": [
+    {
+      "registrationId": "BASE-S14",
+      "studentId": "S14",
+      "semester": "2026-FALL",
+      "requestHash": "a3a2e5e9bfb8364c2b062e4d72bf9725e9cf53ad79fba9eb0a6968e85ebff7ca",
+      "status": "APPROVED",
+      "notificationStatus": "SENT",
+      "createdAt": "2026-08-01T08:00:00Z",
+      "processedAt": "2026-08-01T08:00:00Z",
+      "transientFailureInjected": false
+    },
+    {
+      "registrationId": "BASE-S07",
+      "studentId": "S07",
+      "semester": "2026-FALL",
+      "requestHash": "b221ed3b20d9c9829a64213bccd6a15f28f2fb497c4b91c4da636fe27b64f914",
+      "status": "APPROVED",
+      "notificationStatus": "SENT",
+      "createdAt": "2026-08-01T08:00:00Z",
+      "processedAt": "2026-08-01T08:00:00Z",
+      "transientFailureInjected": false
+    },
+    {
+      "registrationId": "BASE-S08",
+      "studentId": "S08",
+      "semester": "2026-FALL",
+      "requestHash": "b9fb647465f692b10bf9c270ea288aecf1e278d04cabf5b9bd5bc3626712ae6d",
+      "status": "APPROVED",
+      "notificationStatus": "SENT",
+      "createdAt": "2026-08-01T08:00:00Z",
+      "processedAt": "2026-08-01T08:00:00Z",
+      "transientFailureInjected": false
+    },
+    {
+      "registrationId": "BASE-S13",
+      "studentId": "S13",
+      "semester": "2026-FALL",
+      "requestHash": "4f7e5e3652ec1d262283e710d6f14e2385b9128925f43057f18a17ea1e36f502",
+      "status": "APPROVED",
+      "notificationStatus": "SENT",
+      "createdAt": "2026-08-15T10:00:00Z",
+      "processedAt": "2026-08-15T10:00:00Z",
+      "transientFailureInjected": false
+    },
+    {
+      "registrationId": "BASE-S15",
+      "studentId": "S15",
+      "semester": "2026-FALL",
+      "requestHash": "0cf725cd84a056e3b6803517418e428a087232ca7fea8562f895419a519d66c9",
+      "status": "PARTIALLY_APPROVED",
+      "notificationStatus": "SENT",
+      "createdAt": "2026-08-15T10:00:00Z",
+      "processedAt": "2026-08-15T10:00:00Z",
+      "transientFailureInjected": false
+    }
+  ],
+  "RegistrationItems": [
+    {
+      "registrationId": "BASE-S14",
+      "itemIndex": 0,
+      "courseId": "BIO101",
+      "sectionId": "T5",
+      "status": "APPROVED"
+    },
+    {
+      "registrationId": "BASE-S07",
+      "itemIndex": 0,
+      "courseId": "ART101",
+      "sectionId": "T7",
+      "status": "APPROVED"
+    },
+    {
+      "registrationId": "BASE-S08",
+      "itemIndex": 0,
+      "courseId": "ART101",
+      "sectionId": "T8",
+      "status": "APPROVED"
+    },
+    {
+      "registrationId": "BASE-S13",
+      "itemIndex": 0,
+      "courseId": "ART101",
+      "sectionId": "T13",
+      "status": "APPROVED"
+    },
+    {
+      "registrationId": "BASE-S15",
+      "itemIndex": 0,
+      "courseId": "ENG101",
+      "sectionId": "T13",
+      "status": "APPROVED"
+    },
+    {
+      "registrationId": "BASE-S15",
+      "itemIndex": 1,
+      "courseId": "BIO101",
+      "sectionId": "T13",
+      "status": "REJECTED",
+      "rejectionReason": "TIMETABLE_CONFLICT"
+    }
+  ],
+  "Configuration": [
+    {
+      "configKey": "ACTIVE_SEMESTER",
+      "value": "2026-FALL",
+      "updatedAt": "2026-08-01T08:00:00Z"
+    }
+  ]
+}
