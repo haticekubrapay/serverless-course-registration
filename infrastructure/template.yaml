@@ -1,0 +1,834 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Course registration and semester reporting
+
+Parameters:
+  EnableReportingSchedule:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['false', 'true']
+    Description: Start the semester report every five minutes.
+  EnableTestFaults:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['false', 'true']
+    Description: Allow trusted enrollment fault tests in isolated environments.
+
+Conditions:
+  ReportingScheduleEnabled: !Equals [!Ref EnableReportingSchedule, 'true']
+  TestFaultsEnabled: !Equals [!Ref EnableTestFaults, 'true']
+
+Globals:
+  Function:
+    Runtime: python3.12
+    MemorySize: 256
+    Timeout: 30
+    Layers:
+      - !Ref RuntimeDependencies
+
+Resources:
+  RuntimeDependencies:
+    Type: AWS::Serverless::LayerVersion
+    Metadata:
+      BuildMethod: python3.12
+    Properties:
+      ContentUri: runtime/
+      CompatibleRuntimes: [python3.12]
+      RetentionPolicy: Delete
+
+  CourseBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      NotificationConfiguration:
+        EventBridgeConfiguration:
+          EventBridgeEnabled: true
+      VersioningConfiguration:
+        Status: Enabled
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+
+  Students:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: Students
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: studentId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: studentId
+          KeyType: HASH
+
+  StudentSemesters:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: StudentSemesters
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: studentId
+          AttributeType: S
+        - AttributeName: semester
+          AttributeType: S
+      KeySchema:
+        - AttributeName: studentId
+          KeyType: HASH
+        - AttributeName: semester
+          KeyType: RANGE
+
+  Courses:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: Courses
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: courseId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: courseId
+          KeyType: HASH
+
+  CourseSections:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: CourseSections
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: semesterCourseId
+          AttributeType: S
+        - AttributeName: sectionId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: semesterCourseId
+          KeyType: HASH
+        - AttributeName: sectionId
+          KeyType: RANGE
+
+  AcademicHistory:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: AcademicHistory
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: studentId
+          AttributeType: S
+        - AttributeName: courseId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: studentId
+          KeyType: HASH
+        - AttributeName: courseId
+          KeyType: RANGE
+
+  Enrollments:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: Enrollments
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: studentSemesterId
+          AttributeType: S
+        - AttributeName: courseId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: studentSemesterId
+          KeyType: HASH
+        - AttributeName: courseId
+          KeyType: RANGE
+
+  RegistrationRequests:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: RegistrationRequests
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: registrationId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: registrationId
+          KeyType: HASH
+
+  RegistrationItems:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: RegistrationItems
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: registrationId
+          AttributeType: S
+        - AttributeName: itemIndex
+          AttributeType: N
+      KeySchema:
+        - AttributeName: registrationId
+          KeyType: HASH
+        - AttributeName: itemIndex
+          KeyType: RANGE
+
+  Configuration:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: Configuration
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: configKey
+          AttributeType: S
+      KeySchema:
+        - AttributeName: configKey
+          KeyType: HASH
+
+  LoadRegistrationLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}/LoadRegistration'
+      RetentionInDays: 7
+
+  LoadRegistrationRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: LoadRegistrationAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt LoadRegistrationLogs.Arn
+              - Effect: Allow
+                Action: [dynamodb:GetItem]
+                Resource:
+                  - !GetAtt Configuration.Arn
+                  - !GetAtt RegistrationRequests.Arn
+                  - !GetAtt RegistrationItems.Arn
+              - Effect: Allow
+                Action: [dynamodb:ConditionCheckItem]
+                Resource:
+                  - !GetAtt Configuration.Arn
+                  - !GetAtt RegistrationItems.Arn
+              - Effect: Allow
+                Action: [dynamodb:PutItem]
+                Resource:
+                  - !GetAtt RegistrationRequests.Arn
+                  - !GetAtt RegistrationItems.Arn
+              - Effect: Allow
+                Action: [dynamodb:UpdateItem]
+                Resource:
+                  - !GetAtt RegistrationRequests.Arn
+              - Effect: Allow
+                Action: [s3:GetObject, s3:GetObjectVersion]
+                Resource: !Sub '${CourseBucket.Arn}/registrations/*'
+
+  LoadRegistration:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: makefile
+    Properties:
+      CodeUri: ../src/
+      Handler: src.handlers.load_registration.lambda_handler
+      Role: !GetAtt LoadRegistrationRole.Arn
+      LoggingConfig:
+        LogGroup: !Ref LoadRegistrationLogs
+      Timeout: 60
+
+  CheckEligibilityLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}/CheckEligibility'
+      RetentionInDays: 7
+
+  CheckEligibilityRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: CheckEligibilityAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt CheckEligibilityLogs.Arn
+              - Effect: Allow
+                Action: [dynamodb:GetItem]
+                Resource:
+                  - !GetAtt Students.Arn
+
+  CheckEligibility:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: makefile
+    Properties:
+      CodeUri: ../src/
+      Handler: src.handlers.check_eligibility.lambda_handler
+      Role: !GetAtt CheckEligibilityRole.Arn
+      LoggingConfig:
+        LogGroup: !Ref CheckEligibilityLogs
+
+  CheckTuitionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}/CheckTuition'
+      RetentionInDays: 7
+
+  CheckTuitionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: CheckTuitionAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt CheckTuitionLogs.Arn
+              - Effect: Allow
+                Action: [dynamodb:GetItem]
+                Resource:
+                  - !GetAtt Students.Arn
+
+  CheckTuition:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: makefile
+    Properties:
+      CodeUri: ../src/
+      Handler: src.handlers.check_tuition.lambda_handler
+      Role: !GetAtt CheckTuitionRole.Arn
+      LoggingConfig:
+        LogGroup: !Ref CheckTuitionLogs
+
+  ValidateCourseLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}/ValidateCourse'
+      RetentionInDays: 7
+
+  ValidateCourseRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: ValidateCourseAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt ValidateCourseLogs.Arn
+              - Effect: Allow
+                Action: [dynamodb:GetItem]
+                Resource:
+                  - !GetAtt Courses.Arn
+                  - !GetAtt CourseSections.Arn
+                  - !GetAtt AcademicHistory.Arn
+
+  ValidateCourse:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: makefile
+    Properties:
+      CodeUri: ../src/
+      Handler: src.handlers.validate_course.lambda_handler
+      Role: !GetAtt ValidateCourseRole.Arn
+      LoggingConfig:
+        LogGroup: !Ref ValidateCourseLogs
+
+  ProcessEnrollmentLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}/ProcessEnrollment'
+      RetentionInDays: 7
+
+  ProcessEnrollmentRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: ProcessEnrollmentAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt ProcessEnrollmentLogs.Arn
+              - Effect: Allow
+                Action: [dynamodb:GetItem]
+                Resource:
+                  - !GetAtt RegistrationRequests.Arn
+                  - !GetAtt RegistrationItems.Arn
+                  - !GetAtt StudentSemesters.Arn
+                  - !GetAtt Students.Arn
+                  - !GetAtt Courses.Arn
+                  - !GetAtt CourseSections.Arn
+              - Effect: Allow
+                Action: [dynamodb:Query]
+                Resource:
+                  - !GetAtt RegistrationItems.Arn
+                  - !GetAtt Enrollments.Arn
+              - Effect: Allow
+                Action: [dynamodb:ConditionCheckItem]
+                Resource:
+                  - !GetAtt RegistrationRequests.Arn
+                  - !GetAtt StudentSemesters.Arn
+                  - !GetAtt Enrollments.Arn
+                  - !GetAtt Students.Arn
+                  - !GetAtt Courses.Arn
+              - Effect: Allow
+                Action: [dynamodb:UpdateItem]
+                Resource:
+                  - !GetAtt RegistrationItems.Arn
+                  - !GetAtt CourseSections.Arn
+                  - !GetAtt StudentSemesters.Arn
+              - Effect: Allow
+                Action: [dynamodb:PutItem]
+                Resource:
+                  - !GetAtt Enrollments.Arn
+        - !If
+          - TestFaultsEnabled
+          - PolicyName: T9FailureMarker
+            PolicyDocument:
+              Version: '2012-10-17'
+              Statement:
+                - Effect: Allow
+                  Action: dynamodb:UpdateItem
+                  Resource: !GetAtt RegistrationRequests.Arn
+                - Effect: Allow
+                  Action: dynamodb:ConditionCheckItem
+                  Resource: !GetAtt RegistrationItems.Arn
+          - !Ref AWS::NoValue
+
+  ProcessEnrollment:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: makefile
+    Properties:
+      CodeUri: ../src/
+      Handler: src.handlers.process_enrollment.lambda_handler
+      Role: !GetAtt ProcessEnrollmentRole.Arn
+      LoggingConfig:
+        LogGroup: !Ref ProcessEnrollmentLogs
+      Timeout: 300
+      Environment:
+        Variables:
+          ENABLE_ENROLLMENT_TEST_FAULTS: !Ref EnableTestFaults
+
+  FinalizeRegistrationLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}/FinalizeRegistration'
+      RetentionInDays: 7
+
+  FinalizeRegistrationRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: FinalizeRegistrationAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt FinalizeRegistrationLogs.Arn
+              - Effect: Allow
+                Action: [dynamodb:GetItem]
+                Resource:
+                  - !GetAtt RegistrationRequests.Arn
+              - Effect: Allow
+                Action: [dynamodb:Query, dynamodb:ConditionCheckItem]
+                Resource:
+                  - !GetAtt RegistrationItems.Arn
+              - Effect: Allow
+                Action: [dynamodb:UpdateItem]
+                Resource:
+                  - !GetAtt RegistrationRequests.Arn
+                  - !GetAtt RegistrationItems.Arn
+
+  FinalizeRegistration:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: makefile
+    Properties:
+      CodeUri: ../src/
+      Handler: src.handlers.finalize_registration.lambda_handler
+      Role: !GetAtt FinalizeRegistrationRole.Arn
+      LoggingConfig:
+        LogGroup: !Ref FinalizeRegistrationLogs
+      Timeout: 60
+
+  SendNotificationLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}/SendNotification'
+      RetentionInDays: 7
+
+  SendNotificationRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: SendNotificationAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt SendNotificationLogs.Arn
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+                Resource:
+                  - !GetAtt RegistrationRequests.Arn
+              - Effect: Allow
+                Action: [dynamodb:Query]
+                Resource:
+                  - !GetAtt RegistrationItems.Arn
+
+  SendNotification:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: makefile
+    Properties:
+      CodeUri: ../src/
+      Handler: src.handlers.send_notification.lambda_handler
+      Role: !GetAtt SendNotificationRole.Arn
+      LoggingConfig:
+        LogGroup: !Ref SendNotificationLogs
+
+  HandleFailureLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}/HandleFailure'
+      RetentionInDays: 7
+
+  HandleFailureRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: HandleFailureAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt HandleFailureLogs.Arn
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+                Resource:
+                  - !GetAtt RegistrationRequests.Arn
+
+  HandleFailure:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: makefile
+    Properties:
+      CodeUri: ../src/
+      Handler: src.handlers.handle_failure.lambda_handler
+      Role: !GetAtt HandleFailureRole.Arn
+      LoggingConfig:
+        LogGroup: !Ref HandleFailureLogs
+
+  GenerateReportLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}/GenerateReport'
+      RetentionInDays: 7
+
+  GenerateReportRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: GenerateReportAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt GenerateReportLogs.Arn
+              - Effect: Allow
+                Action: [dynamodb:GetItem]
+                Resource:
+                  - !GetAtt Configuration.Arn
+              - Effect: Allow
+                Action: [dynamodb:Scan]
+                Resource:
+                  - !GetAtt RegistrationRequests.Arn
+                  - !GetAtt CourseSections.Arn
+              - Effect: Allow
+                Action: [s3:PutObject]
+                Resource: !Sub '${CourseBucket.Arn}/reports/*'
+
+  GenerateReport:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: makefile
+    Properties:
+      CodeUri: ../src/
+      Handler: src.handlers.generate_report.lambda_handler
+      Role: !GetAtt GenerateReportRole.Arn
+      LoggingConfig:
+        LogGroup: !Ref GenerateReportLogs
+      Timeout: 300
+      Environment:
+        Variables:
+          REPORT_BUCKET: !Ref CourseBucket
+
+  RegistrationWorkflowLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/vendedlogs/states/${AWS::StackName}/Registration'
+      RetentionInDays: 7
+
+  RegistrationWorkflow:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Type: STANDARD
+      DefinitionUri: ../workflows/registration.asl.json
+      DefinitionSubstitutions:
+        LoadRegistrationArn: !GetAtt LoadRegistration.Arn
+        CheckEligibilityArn: !GetAtt CheckEligibility.Arn
+        CheckTuitionArn: !GetAtt CheckTuition.Arn
+        ValidateCourseArn: !GetAtt ValidateCourse.Arn
+        ProcessEnrollmentArn: !GetAtt ProcessEnrollment.Arn
+        FinalizeRegistrationArn: !GetAtt FinalizeRegistration.Arn
+        SendNotificationArn: !GetAtt SendNotification.Arn
+        HandleFailureArn: !GetAtt HandleFailure.Arn
+      Logging:
+        Level: ALL
+        IncludeExecutionData: false
+        Destinations:
+          - CloudWatchLogsLogGroup:
+              LogGroupArn: !GetAtt RegistrationWorkflowLogs.Arn
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action: lambda:InvokeFunction
+              Resource:
+                - !GetAtt LoadRegistration.Arn
+                - !GetAtt CheckEligibility.Arn
+                - !GetAtt CheckTuition.Arn
+                - !GetAtt ValidateCourse.Arn
+                - !GetAtt ProcessEnrollment.Arn
+                - !GetAtt FinalizeRegistration.Arn
+                - !GetAtt SendNotification.Arn
+                - !GetAtt HandleFailure.Arn
+            - Effect: Allow
+              Action: [logs:CreateLogStream, logs:PutLogEvents]
+              Resource: !GetAtt RegistrationWorkflowLogs.Arn
+            # Step Functions log delivery APIs require wildcard resource scope.
+            - Effect: Allow
+              Action:
+                - logs:CreateLogDelivery
+                - logs:GetLogDelivery
+                - logs:UpdateLogDelivery
+                - logs:DeleteLogDelivery
+                - logs:ListLogDeliveries
+                - logs:PutResourcePolicy
+                - logs:DescribeResourcePolicies
+                - logs:DescribeLogGroups
+              Resource: '*'
+
+  ReportingWorkflowLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/vendedlogs/states/${AWS::StackName}/Reporting'
+      RetentionInDays: 7
+
+  ReportingWorkflow:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Type: STANDARD
+      DefinitionUri: ../workflows/reporting.asl.json
+      DefinitionSubstitutions:
+        GenerateReportArn: !GetAtt GenerateReport.Arn
+      Logging:
+        Level: ALL
+        IncludeExecutionData: false
+        Destinations:
+          - CloudWatchLogsLogGroup:
+              LogGroupArn: !GetAtt ReportingWorkflowLogs.Arn
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action: lambda:InvokeFunction
+              Resource:
+                - !GetAtt GenerateReport.Arn
+            - Effect: Allow
+              Action: [logs:CreateLogStream, logs:PutLogEvents]
+              Resource: !GetAtt ReportingWorkflowLogs.Arn
+            # Step Functions log delivery APIs require wildcard resource scope.
+            - Effect: Allow
+              Action:
+                - logs:CreateLogDelivery
+                - logs:GetLogDelivery
+                - logs:UpdateLogDelivery
+                - logs:DeleteLogDelivery
+                - logs:ListLogDeliveries
+                - logs:PutResourcePolicy
+                - logs:DescribeResourcePolicies
+                - logs:DescribeLogGroups
+              Resource: '*'
+
+  RegistrationTriggerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: events.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnEquals:
+                aws:SourceArn: !Sub 'arn:${AWS::Partition}:events:${AWS::Region}:${AWS::AccountId}:rule/${CourseBucket}'
+      Policies:
+        - PolicyName: StartRegistration
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: states:StartExecution
+                Resource: !Ref RegistrationWorkflow
+
+  RegistrationUploadRule:
+    Type: AWS::Events::Rule
+    Properties:
+      # A known name scopes the role trust without a circular reference.
+      Name: !Ref CourseBucket
+      State: ENABLED
+      EventPattern:
+        source: [aws.s3]
+        detail-type: ['Object Created']
+        detail:
+          bucket:
+            name: [!Ref CourseBucket]
+          object:
+            key:
+              - wildcard: 'registrations/*.json'
+      Targets:
+        - Id: StartRegistration
+          Arn: !Ref RegistrationWorkflow
+          RoleArn: !GetAtt RegistrationTriggerRole.Arn
+          InputTransformer:
+            InputPathsMap:
+              bucket: $.detail.bucket.name
+              key: $.detail.object.key
+              versionId: $.detail.object.version-id
+            InputTemplate: '{"bucket":<bucket>,"key":<key>,"versionId":<versionId>}'
+
+  ReportingScheduleGroup:
+    Type: AWS::Scheduler::ScheduleGroup
+
+  ReportingScheduleRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: scheduler.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+                aws:SourceArn: !GetAtt ReportingScheduleGroup.Arn
+      Policies:
+        - PolicyName: StartReporting
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: states:StartExecution
+                Resource: !Ref ReportingWorkflow
+
+  ReportingSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      GroupName: !Ref ReportingScheduleGroup
+      ScheduleExpression: rate(5 minutes)
+      FlexibleTimeWindow:
+        Mode: 'OFF'
+      State: !If [ReportingScheduleEnabled, ENABLED, DISABLED]
+      Target:
+        Arn: !Ref ReportingWorkflow
+        RoleArn: !GetAtt ReportingScheduleRole.Arn
+        Input: '{}'
+
+Outputs:
+  BucketName:
+    Value: !Ref CourseBucket
+  RegistrationStateMachineArn:
+    Value: !Ref RegistrationWorkflow
+  ReportingStateMachineArn:
+    Value: !Ref ReportingWorkflow

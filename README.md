@@ -3,6 +3,10 @@ An event-driven serverless university course registration system built with Pyth
 
 See the [registration workflow](docs/registration-workflow.md) and [reporting workflow](docs/reporting-workflow.md) for Step Functions inputs, outputs and recovery.
 
+See the [SAM guide](infrastructure/README.md) for local builds, deployment and cleanup.
+See the [cloud integration guide](docs/cloud-tests.md) for approved checks against an existing stack.
+
+
 ## Local tests
 
 Use Python 3.12 with the packages in `requirements.txt`. From the repository

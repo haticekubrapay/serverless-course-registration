@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# SAM build artifacts
+.aws-sam/
+
+# Local cloud-test evidence
+/cloud-evidence/
