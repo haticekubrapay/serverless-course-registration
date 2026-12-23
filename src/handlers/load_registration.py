@@ -5,6 +5,7 @@ from urllib.parse import unquote_plus
 
 import boto3
 
+from src.handlers.aws_errors import classify_aws_errors
 from src.models.registration import LoadRegistrationInput
 from src.repositories.registration import RegistrationRepository
 from src.repositories.registration_source import read_registration
@@ -44,6 +45,7 @@ def _parse_event(event: dict) -> LoadRegistrationInput:
     return LoadRegistrationInput(execution_id, bucket, key, version)
 
 
+@classify_aws_errors
 def lambda_handler(event, context):
     invocation = _parse_event(event)
     raw = read_registration(_client("s3"), invocation)

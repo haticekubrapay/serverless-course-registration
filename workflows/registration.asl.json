@@ -1,0 +1,461 @@
+{
+  "Comment": "Process one registration from S3",
+  "QueryLanguage": "JSONPath",
+  "StartAt": "InputDefaults",
+  "States": {
+    "InputDefaults": {
+      "Type": "Pass",
+      "Parameters": {
+        "original.$": "$",
+        "defaults": {
+          "versionId": null,
+          "testFault": null
+        }
+      },
+      "Next": "PrepareInput"
+    },
+    "PrepareInput": {
+      "Type": "Pass",
+      "Parameters": {
+        "input.$": "States.JsonMerge($.defaults, $.original, false)"
+      },
+      "OutputPath": "$.input",
+      "Next": "LoadRegistration"
+    },
+    "LoadRegistration": {
+      "Type": "Task",
+      "Resource": "${LoadRegistrationArn}",
+      "Parameters": {
+        "bucket.$": "$.bucket",
+        "key.$": "$.key",
+        "executionId.$": "$$.Execution.Id",
+        "versionId.$": "$.versionId"
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException",
+            "Lambda.ClientExecutionTimeoutException",
+            "Sandbox.Timedout",
+            "States.Timeout",
+            "EndpointConnectionError",
+            "ConnectionClosedError",
+            "ConnectTimeoutError",
+            "ReadTimeoutError",
+            "TransientAwsError",
+            "TransactionConflict"
+          ],
+          "IntervalSeconds": 2,
+          "BackoffRate": 2,
+          "MaxAttempts": 3
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "LoadFailed"
+        }
+      ],
+      "ResultPath": "$.registration",
+      "Next": "ShouldProcess"
+    },
+    "ShouldProcess": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.registration.shouldProcess",
+          "BooleanEquals": false,
+          "Next": "NoWork"
+        }
+      ],
+      "Default": "CheckStudent"
+    },
+    "NoWork": {
+      "Type": "Succeed",
+      "OutputPath": "$.registration"
+    },
+    "CheckStudent": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "CheckEligibility",
+          "States": {
+            "CheckEligibility": {
+              "Type": "Task",
+              "Resource": "${CheckEligibilityArn}",
+              "Parameters": {
+                "studentId.$": "$.registration.studentId"
+              },
+              "Retry": [
+                {
+                  "ErrorEquals": [
+                    "Lambda.ServiceException",
+                    "Lambda.AWSLambdaException",
+                    "Lambda.SdkClientException",
+                    "Lambda.TooManyRequestsException",
+                    "Lambda.ClientExecutionTimeoutException",
+                    "Sandbox.Timedout",
+                    "States.Timeout",
+                    "EndpointConnectionError",
+                    "ConnectionClosedError",
+                    "ConnectTimeoutError",
+                    "ReadTimeoutError",
+                    "TransientAwsError",
+                    "TransactionConflict"
+                  ],
+                  "IntervalSeconds": 2,
+                  "BackoffRate": 2,
+                  "MaxAttempts": 3
+                }
+              ],
+              "ResultPath": "$",
+              "End": true
+            }
+          }
+        },
+        {
+          "StartAt": "CheckTuition",
+          "States": {
+            "CheckTuition": {
+              "Type": "Task",
+              "Resource": "${CheckTuitionArn}",
+              "Parameters": {
+                "studentId.$": "$.registration.studentId"
+              },
+              "Retry": [
+                {
+                  "ErrorEquals": [
+                    "Lambda.ServiceException",
+                    "Lambda.AWSLambdaException",
+                    "Lambda.SdkClientException",
+                    "Lambda.TooManyRequestsException",
+                    "Lambda.ClientExecutionTimeoutException",
+                    "Sandbox.Timedout",
+                    "States.Timeout",
+                    "EndpointConnectionError",
+                    "ConnectionClosedError",
+                    "ConnectTimeoutError",
+                    "ReadTimeoutError",
+                    "TransientAwsError",
+                    "TransactionConflict"
+                  ],
+                  "IntervalSeconds": 2,
+                  "BackoffRate": 2,
+                  "MaxAttempts": 3
+                }
+              ],
+              "ResultPath": "$",
+              "End": true
+            }
+          }
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "HandleFailure"
+        }
+      ],
+      "ResultPath": "$.checks",
+      "Next": "StudentDecision"
+    },
+    "StudentDecision": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.checks[0].valid",
+          "BooleanEquals": false,
+          "Next": "EligibilityRejection"
+        },
+        {
+          "Variable": "$.checks[1].valid",
+          "BooleanEquals": false,
+          "Next": "TuitionRejection"
+        }
+      ],
+      "Default": "ValidateCourses"
+    },
+    "EligibilityRejection": {
+      "Type": "Pass",
+      "InputPath": "$.checks[0]",
+      "ResultPath": "$.decision",
+      "Next": "FinalizeRegistration"
+    },
+    "TuitionRejection": {
+      "Type": "Pass",
+      "InputPath": "$.checks[1]",
+      "ResultPath": "$.decision",
+      "Next": "FinalizeRegistration"
+    },
+    "ValidateCourses": {
+      "Type": "Map",
+      "ItemsPath": "$.registration.pendingCourses",
+      "ItemSelector": {
+        "studentId.$": "$.registration.studentId",
+        "semester.$": "$.registration.semester",
+        "itemIndex.$": "$$.Map.Item.Value.itemIndex",
+        "courseId.$": "$$.Map.Item.Value.courseId",
+        "sectionId.$": "$$.Map.Item.Value.sectionId",
+        "status.$": "$$.Map.Item.Value.status"
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "ValidateCourse",
+        "States": {
+          "ValidateCourse": {
+            "Type": "Task",
+            "Resource": "${ValidateCourseArn}",
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "Lambda.ServiceException",
+                  "Lambda.AWSLambdaException",
+                  "Lambda.SdkClientException",
+                  "Lambda.TooManyRequestsException",
+                  "Lambda.ClientExecutionTimeoutException",
+                  "Sandbox.Timedout",
+                  "States.Timeout",
+                  "EndpointConnectionError",
+                  "ConnectionClosedError",
+                  "ConnectTimeoutError",
+                  "ReadTimeoutError",
+                  "TransientAwsError",
+                  "TransactionConflict"
+                ],
+                "IntervalSeconds": 2,
+                "BackoffRate": 2,
+                "MaxAttempts": 3
+              }
+            ],
+            "ResultPath": "$",
+            "End": true
+          }
+        }
+      },
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "HandleFailure"
+        }
+      ],
+      "ResultPath": "$.validationResults",
+      "Next": "ProcessEnrollment"
+    },
+    "ProcessEnrollment": {
+      "Type": "Task",
+      "Resource": "${ProcessEnrollmentArn}",
+      "Parameters": {
+        "registrationId.$": "$.registration.registrationId",
+        "executionId.$": "$$.Execution.Id",
+        "studentId.$": "$.registration.studentId",
+        "semester.$": "$.registration.semester",
+        "validationResults.$": "$.validationResults",
+        "testFault.$": "$.testFault"
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException",
+            "Lambda.ClientExecutionTimeoutException",
+            "Sandbox.Timedout",
+            "States.Timeout",
+            "EndpointConnectionError",
+            "ConnectionClosedError",
+            "ConnectTimeoutError",
+            "ReadTimeoutError",
+            "TransientAwsError",
+            "TransactionConflict",
+            "TemporaryEnrollmentFailure",
+            "EnrollmentConflict"
+          ],
+          "IntervalSeconds": 2,
+          "BackoffRate": 2,
+          "MaxAttempts": 3
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "HandleFailure"
+        }
+      ],
+      "ResultPath": null,
+      "Next": "NormalCompletion"
+    },
+    "NormalCompletion": {
+      "Type": "Pass",
+      "Result": {
+        "rejectionReason": null
+      },
+      "ResultPath": "$.decision",
+      "Next": "FinalizeRegistration"
+    },
+    "FinalizeRegistration": {
+      "Type": "Task",
+      "Resource": "${FinalizeRegistrationArn}",
+      "Parameters": {
+        "registrationId.$": "$.registration.registrationId",
+        "executionId.$": "$$.Execution.Id",
+        "rejectionReason.$": "$.decision.rejectionReason"
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException",
+            "Lambda.ClientExecutionTimeoutException",
+            "Sandbox.Timedout",
+            "States.Timeout",
+            "EndpointConnectionError",
+            "ConnectionClosedError",
+            "ConnectTimeoutError",
+            "ReadTimeoutError",
+            "TransientAwsError",
+            "TransactionConflict"
+          ],
+          "IntervalSeconds": 2,
+          "BackoffRate": 2,
+          "MaxAttempts": 3
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "HandleFailure"
+        }
+      ],
+      "ResultPath": "$.outcome",
+      "Next": "SendNotification"
+    },
+    "SendNotification": {
+      "Type": "Task",
+      "Resource": "${SendNotificationArn}",
+      "Parameters": {
+        "registrationId.$": "$.outcome.registrationId"
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException",
+            "Lambda.ClientExecutionTimeoutException",
+            "Sandbox.Timedout",
+            "States.Timeout",
+            "EndpointConnectionError",
+            "ConnectionClosedError",
+            "ConnectTimeoutError",
+            "ReadTimeoutError",
+            "TransientAwsError",
+            "TransactionConflict",
+            "NotificationBusy"
+          ],
+          "IntervalSeconds": 65,
+          "BackoffRate": 2,
+          "MaxAttempts": 3
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.outcome.notificationError",
+          "Next": "Complete"
+        }
+      ],
+      "ResultPath": "$.outcome.notification",
+      "Next": "Complete"
+    },
+    "Complete": {
+      "Type": "Succeed",
+      "OutputPath": "$.outcome"
+    },
+    "HandleFailure": {
+      "Type": "Task",
+      "Resource": "${HandleFailureArn}",
+      "Parameters": {
+        "registrationId.$": "$.registration.registrationId",
+        "executionId.$": "$$.Execution.Id",
+        "error": {
+          "Error.$": "$.error.Error",
+          "Cause": "Registration processing failed. See execution history."
+        }
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException",
+            "Lambda.ClientExecutionTimeoutException",
+            "Sandbox.Timedout",
+            "States.Timeout",
+            "EndpointConnectionError",
+            "ConnectionClosedError",
+            "ConnectTimeoutError",
+            "ReadTimeoutError",
+            "TransientAwsError",
+            "TransactionConflict"
+          ],
+          "IntervalSeconds": 2,
+          "BackoffRate": 2,
+          "MaxAttempts": 3
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "FailureRecordingFailed"
+        }
+      ],
+      "ResultPath": null,
+      "Next": "RegistrationFailed"
+    },
+    "LoadFailed": {
+      "Type": "Fail",
+      "ErrorPath": "$.error.Error",
+      "Cause": "LoadFailed"
+    },
+    "RegistrationFailed": {
+      "Type": "Fail",
+      "ErrorPath": "$.error.Error",
+      "Cause": "RegistrationFailed"
+    },
+    "FailureRecordingFailed": {
+      "Type": "Fail",
+      "ErrorPath": "$.error.Error",
+      "Cause": "FailureRecordingFailed"
+    }
+  }
+}

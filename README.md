@@ -1,6 +1,8 @@
 # serverless-course-registration
 An event-driven serverless university course registration system built with Python and AWS.
 
+See the [registration workflow](docs/registration-workflow.md) for Step Functions inputs, outputs and recovery.
+
 ## Local tests
 
 Use Python 3.12 with the packages in `requirements.txt`. From the repository
