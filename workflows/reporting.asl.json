@@ -1,0 +1,47 @@
+{
+  "Comment": "Generate and store the active semester registration report",
+  "QueryLanguage": "JSONPath",
+  "StartAt": "GenerateReport",
+  "States": {
+    "GenerateReport": {
+      "Type": "Task",
+      "Resource": "${GenerateReportArn}",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException",
+            "Lambda.ClientExecutionTimeoutException",
+            "Sandbox.Timedout",
+            "States.Timeout",
+            "EndpointConnectionError",
+            "ConnectionClosedError",
+            "ConnectTimeoutError",
+            "ReadTimeoutError",
+            "TransientAwsError"
+          ],
+          "IntervalSeconds": 2,
+          "BackoffRate": 2,
+          "MaxAttempts": 3
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$",
+          "Next": "ReportFailed"
+        }
+      ],
+      "ResultPath": "$",
+      "OutputPath": "$",
+      "End": true
+    },
+    "ReportFailed": {
+      "Type": "Fail",
+      "ErrorPath": "$.Error",
+      "Cause": "Report generation failed. See execution history."
+    }
+  }
+}

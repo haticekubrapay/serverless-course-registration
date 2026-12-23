@@ -13,6 +13,7 @@ from botocore.session import Session
 from botocore.validate import validate_parameters
 
 from src.handlers import generate_report as handler
+from src.handlers.aws_errors import TransientAwsError
 from src.repositories.report import ReportRepository
 from src.services import generate_report as service
 
@@ -276,3 +277,19 @@ def test_documented_t13_response_and_report_excerpt(aws):
     report = json.loads(aws[1].put_object.call_args.kwargs["Body"])
     assert report["fullyOccupiedSections"] == excerpt["fullyOccupiedSections"]
     assert excerpt["sections"][0] in report["sections"]
+
+
+@pytest.mark.parametrize("operation,code", [
+    ("Scan", "ProvisionedThroughputExceededException"),
+    ("PutObject", "SlowDown"),
+])
+def test_transient_report_failure_exposes_workflow_error(aws, operation, code):
+    db, s3 = aws
+    error = ClientError({"Error": {"Code": code}}, operation)
+    if operation == "Scan":
+        db.scan = Mock(side_effect=error)
+    else:
+        s3.put_object.side_effect = error
+    with pytest.raises(TransientAwsError) as caught:
+        handler.lambda_handler({}, None)
+    assert caught.value.__cause__ is error

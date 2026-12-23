@@ -4,6 +4,7 @@ import json
 import logging
 import os
 
+from src.handlers.aws_errors import classify_aws_errors
 from src.repositories.report import report_repository
 from src.services.generate_report import generate_report
 
@@ -11,6 +12,7 @@ logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
 
+@classify_aws_errors
 def lambda_handler(event, context):
     try:
         bucket = os.getenv("REPORT_BUCKET", "").strip()
